@@ -2,6 +2,11 @@ name: Lint and test charts
 
 on:
   pull_request:
+    paths:
+      - ".github/workflows/lint-test.yaml"
+      - ".github/workflows/config/**"
+      - "charts/**"
+      - "!charts/*/readme.md"
 
 permissions:
   contents: read

@@ -9,6 +9,7 @@ on:
       - main
     paths:
       - "charts/**"
+      - "!charts/*/readme.md"
   workflow_dispatch:
 
 permissions:
