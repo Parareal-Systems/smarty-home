@@ -5,7 +5,7 @@
 image:
   repository: ghcr.io/matter-js/matterjs-server
   # Pinned; upgrade by changing the tag.
-  tag: "1.6.1"
+  tag: "1.6.2"
   pullPolicy: IfNotPresent
 
 # Dashboard (pairing, device list) at https://matter.<domain>, behind SSO.

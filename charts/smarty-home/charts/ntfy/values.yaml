@@ -1,6 +1,6 @@
 image:
   repository: binwiederhier/ntfy
-  tag: v2.38.3
+  tag: v2.38.4
   pullPolicy: IfNotPresent
 
 # Public URL (also used once the Cloudflare Tunnel is up). No SSO in front:
