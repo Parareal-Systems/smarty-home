@@ -15,7 +15,7 @@ route:
 keycloak:
   image:
     repository: quay.io/keycloak/keycloak
-    tag: "26.8.2"
+    tag: "26.8.3"
     pullPolicy: IfNotPresent
   adminUser: admin
   # Look of Keycloak's sign-in pages (login, authenticator setup, password
