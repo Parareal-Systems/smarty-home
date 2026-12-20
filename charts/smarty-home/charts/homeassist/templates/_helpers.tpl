@@ -98,3 +98,17 @@ true
 true
 {{- end -}}
 {{- end }}
+
+{{/*
+One phone of packages.phoneApps in script.notify_phone; %s is the action's name.
+High and urgent alerts are delivered at once, also to a sleeping phone.
+*/}}
+{{- define "homeassist.phoneApp" }}          - action: notify.%s
+            continue_on_error: true
+            data:
+              title: "{{ "{{" }} title | default('Home') }}"
+              message: "{{ "{{" }} message }}"
+              data: >-
+                {{ "{{" }} {'ttl': 0, 'priority': 'high', 'channel': 'Alerts', 'importance': 'high'}
+                   if priority | default('default') in ['high', 'urgent'] else {} }}
+{{ end }}

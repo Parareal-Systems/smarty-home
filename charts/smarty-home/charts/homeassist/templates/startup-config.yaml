@@ -57,7 +57,14 @@ metadata:
 data:
   {{- if .Values.packages.nightMode }}
   smarty_night.yaml: |
-    {{- .Files.Get "files/packages/smarty_night.yaml" | nindent 4 }}
+    {{- $apps := "" }}
+    {{- range .Values.packages.phoneApps }}
+    {{- if not (regexMatch "^mobile_app_[a-z0-9_]+$" (toString .)) }}
+    {{- fail (printf "homeassist.packages.phoneApps: %q must be a notify action's name without \"notify.\", such as mobile_app_pixel" (toString .)) }}
+    {{- end }}
+    {{- $apps = printf "%s%s" $apps (.  | printf (include "homeassist.phoneApp" $)) }}
+    {{- end }}
+    {{- .Files.Get "files/packages/smarty_night.yaml" | replace "          # chart: phoneApps\n" $apps | nindent 4 }}
   {{- end }}
   {{- if and .Values.packages.nightMode .Values.packages.frigateAlerts }}
   smarty_frigate.yaml: |
