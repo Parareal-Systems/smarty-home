@@ -1,0 +1,90 @@
+{{- /* modelSync: copies a 3D dashboard's files from the NAS into /config. Not
+       part of Home Assistant's own pod: a pod with an NFS volume doesn't start
+       while the NFS server is off. */}}
+{{- with .Values.modelSync }}
+{{- if .enabled }}
+{{- $server := .server | default $.Values.global.nfs.server }}
+{{- if not (hasPrefix "/" (toString .path)) }}
+{{- fail (printf "homeassist.modelSync.path must be a folder on the NFS server, starting with / (got %q)" (toString .path)) }}
+{{- end }}
+{{- if or (empty .folder) (hasPrefix "/" .folder) (contains ".." .folder) }}
+{{- fail (printf "homeassist.modelSync.folder must be a folder below /config, e.g. www/house (got %q)" (toString .folder)) }}
+{{- end }}
+{{- if or (empty .files) (contains "/" .files) }}
+{{- fail (printf "homeassist.modelSync.files must be a file name pattern without folders, e.g. *.glb (got %q)" (toString .files)) }}
+{{- end }}
+{{- if lt (int .everyHours) 1 }}
+{{- fail (printf "homeassist.modelSync.everyHours must be 1 or more (got %v)" .everyHours) }}
+{{- end }}
+{{- $name := printf "%s-model-sync" (include ".helm.fullname" $) }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "smarty.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: model-sync
+spec:
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: &labels
+      {{- /* Not Home Assistant's labels: its Service selects those. */}}
+      app.kubernetes.io/name: {{ $name }}
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: model-sync
+          # Home Assistant's image: it is on the node already.
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag | default $.Chart.AppVersion }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: FILES
+              value: {{ .files | quote }}
+            - name: EVERY
+              value: {{ mul (int .everyHours) 3600 | quote }}
+          command:
+            - sh
+            - -c
+            - |
+              {{- $.Files.Get "files/model-sync.sh" | nindent 14 }}
+          {{- with .resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: nas
+              mountPath: /from
+              readOnly: true
+            - name: config-vol
+              mountPath: /to
+              subPath: {{ .folder }}
+      volumes:
+        - name: nas
+          nfs:
+            server: {{ $server }}
+            path: {{ .path }}
+            readOnly: true
+        - name: config-vol
+          persistentVolumeClaim:
+            claimName: {{ $.Release.Name }}-{{ include ".helm.fullname" $ }}-pvc
+      {{- with $.Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
+{{- end }}

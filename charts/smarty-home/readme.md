@@ -1574,6 +1574,25 @@ Turning the sidebar on or off restarts Homepage (its config changes).
   `homeassist.bluetooth: true`, which mounts the host's D-Bus into the pod and
   gives it control of the host. Until then, ignore or delete the Bluetooth
   entries under Settings > Devices & services.
+- 3D dashboard (optional): the models of a 3D card such as floor3dx can stay
+  on the NAS. `homeassist.modelSync` copies them into Home Assistant when its
+  pod starts and once a day:
+
+      homeassist:
+        modelSync:
+          enabled: true
+          path: /volume1/homes/models   # folder on the NFS server
+          files: "*.glb"
+          folder: www/house             # /local/house in a dashboard
+
+  The pod `homeassist-model-sync` does it, so Home Assistant also starts
+  while the NAS is off and then shows the models it has. It copies new and
+  changed files and never deletes any. `/local` needs no login, so don't
+  widen `files` to documents or photos. Copy now:
+  `kubectl -n smarty-home rollout restart deploy/homeassist-model-sync`; what
+  it did: `kubectl -n smarty-home logs deploy/homeassist-model-sync`.
+  Browsers keep a model for long: raise the `?v=` behind its address in the
+  dashboard when it changed.
 - Phone (HA companion app): server `http://<node-ip>:8123`. The app can't
   pass the SSO login in front of `assistant.<domain>`. Over a VPN, the app
   needs its connection security level set (see Away from home (VPN)).
