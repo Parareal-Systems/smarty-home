@@ -82,10 +82,16 @@ spec:
       - name: set-configuration-yaml
         image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
-        {{- if $trustProxy }}
+        {{- if or $trustProxy .Values.modelSync.enabled }}
         env:
+          {{- if $trustProxy }}
           - name: TRUSTED_PROXY
             value: {{ .Values.global.podCIDR | quote }}
+          {{- end }}
+          {{- if .Values.modelSync.enabled }}
+          - name: MODEL_FOLDER
+            value: {{ .Values.modelSync.folder | quote }}
+          {{- end }}
         {{- end }}
         volumeMounts:
           - name: config-vol
@@ -109,6 +115,10 @@ spec:
             [ -f /config/automations.yaml ] || echo '[]' > /config/automations.yaml;
             touch /config/scripts.yaml /config/scenes.yaml;
             mkdir -p /config/themes /config/packages
+            {{- if .Values.modelSync.enabled }};
+            {{- /* Tells the model-sync pod that Home Assistant starts. */}}
+            mkdir -p "/config/$MODEL_FOLDER" && touch "/config/$MODEL_FOLDER/.started"
+            {{- end }}
       containers:
         - name: {{ include ".helm.fullname" . }}
           {{- $sc := deepCopy (.Values.securityContext | default dict) }}

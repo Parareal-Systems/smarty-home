@@ -513,6 +513,25 @@ def check_negative(chart):
           f"valid IPv6 subnets render ({err[err.find('error at'):][:160] or 'ok'})")
 
 
+def check_model_sync(chart):
+    print("Home Assistant's model sync:")
+    name = "homeassist-model-sync"
+    check(not find(render(chart, values()), "Deployment", name), "off by default")
+    sync = {"enabled": True, "path": "/volume1/models"}
+    docs = render(chart, values(homeassist={"modelSync": sync}))
+    pod = (find(docs, "Deployment", name) or {}).get("spec", {}).get("template", {})
+    ha = find(docs, "Deployment", "homeassist")["spec"]["template"]["spec"]
+    vols = {v["name"]: v for v in pod.get("spec", {}).get("volumes", [])}
+    check(vols.get("nas", {}).get("nfs", {}).get("readOnly") is True, "the NAS is mounted read-only")
+    check(not [v for v in ha["volumes"] if "nfs" in v], "Home Assistant's own pod doesn't wait for the NAS")
+    selector = find(docs, "Service", "homeassist")["spec"]["selector"]
+    labels = pod.get("metadata", {}).get("labels", {})
+    check(any(labels.get(k) != v for k, v in selector.items()), "Home Assistant's Service leaves the sync pod out")
+    for key, bad in {"path": "models", "folder": "../x", "files": "../*", "everyHours": 0}.items():
+        r = helm(["template", RELEASE, chart, "-n", NAMESPACE], values(homeassist={"modelSync": {**sync, key: bad}}))
+        check(r.returncode != 0 and f"homeassist.modelSync.{key}" in r.stderr, f"{key}: {bad} fails")
+
+
 def main():
     chart = sys.argv[1] if len(sys.argv) > 1 else "charts/smarty-home"
     if not os.path.exists(os.path.join(chart, "templates", "lan-devices.yaml")):
@@ -546,6 +565,7 @@ def main():
     check_variants(chart)
     check_routes_off(chart)
     check_negative(chart)
+    check_model_sync(chart)
     if failures:
         sys.exit(f"{len(failures)} check(s) failed")
     print("all checks passed")

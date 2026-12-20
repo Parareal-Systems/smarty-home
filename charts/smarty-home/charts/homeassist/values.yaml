@@ -109,6 +109,26 @@ packages:
   nightMode: true        # Sun-driven night mode + open-door/unlocked-lock alerts
   frigateAlerts: true    # Frigate review alerts at night (needs the MQTT integration)
 
+# Keep the files of a 3D dashboard (floor3dx and the like) on the NAS: copies
+# them from an NFS folder into Home Assistant's /config, when Home Assistant's
+# pod starts and then every everyHours. A pod of its own does it, so Home
+# Assistant also starts while the NAS is off; it then keeps the files it has.
+# Copies new and changed files only, and never deletes any in Home Assistant.
+# Home Assistant serves /config/www as /local WITHOUT a login: keep `files`
+# as narrow as the dashboard needs.
+modelSync:
+  enabled: false
+  # NFS server; empty: global.nfs.server
+  server: ""
+  # Folder on it, e.g. /volume1/homes/models. Mounted read-only.
+  path: ""
+  # Which files in that folder (not in folders below it); a shell pattern.
+  files: "*.glb"
+  # Where to, below /config. www/house is /local/house in a dashboard.
+  folder: www/house
+  everyHours: 24
+  resources: {}
+
 # route.ssoLogin: generated secret (key proxy-secret) that the route's
 # Middleware sends and Home Assistant checks. Kept on uninstall; while it
 # exists, turning ssoLogin off keeps the integration loaded but off.
