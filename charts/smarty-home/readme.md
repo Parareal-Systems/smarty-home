@@ -1569,7 +1569,9 @@ Turning the sidebar on or off restarts Homepage (its config changes).
   works, but then all of Settings > System > General becomes read-only.)
   The chart's `smarty_night` package turns `input_boolean.night_mode` on at
   sunset and off at sunrise. While it is on, it pushes to ntfy topic
-  `home-alerts` for any open garage door, unlocked lock or Frigate alert.
+  `home-alerts` for any open garage door, unlocked lock or Frigate alert. List
+  phones in `homeassist.packages.phoneApps` to get the same alerts through the
+  Home Assistant app as well, without the ntfy app.
 - Bluetooth: Home Assistant sees the node's adapters but can't scan unless
   `homeassist.bluetooth: true`, which mounts the host's D-Bus into the pod and
   gives it control of the host. Until then, ignore or delete the Bluetooth

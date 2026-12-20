@@ -106,6 +106,10 @@ location: {}
 
 # Chart-managed packages, mounted read-only at /config/packages/smarty.
 packages:
+  # Phones that script.notify_phone (every alert of these packages) also reaches
+  # through the Home Assistant app, next to ntfy: names of notify actions
+  # without "notify.", such as mobile_app_pixel (Developer tools > Actions).
+  phoneApps: []
   nightMode: true        # Sun-driven night mode + open-door/unlocked-lock alerts
   frigateAlerts: true    # Frigate review alerts at night (needs the MQTT integration)
 

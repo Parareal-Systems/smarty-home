@@ -7,8 +7,9 @@
 #     homeassist.location values).
 #   - While night mode is on, an open garage door or an unlocked lock sends a
 #     high-priority push.
-#   - script.notify_phone is the single place that talks to ntfy; call it from
-#     your own automations.
+#   - script.notify_phone sends to ntfy, and to the phones in the chart's
+#     homeassist.packages.phoneApps through the Home Assistant app; call it
+#     from your own automations.
 
 input_boolean:
   night_mode:
@@ -29,7 +30,7 @@ rest_command:
 
 script:
   notify_phone:
-    alias: Notify phone (ntfy)
+    alias: Notify phone
     mode: queued
     fields:
       title:
@@ -45,12 +46,16 @@ script:
         description: ntfy tags (emoji shortcodes)
         example: warning
     sequence:
-      - action: rest_command.ntfy_publish
-        data:
-          title: "{{ title | default('Home') }}"
-          message: "{{ message }}"
-          priority: "{{ priority | default('default') }}"
-          tags: "{{ tags | default('house') }}"
+      # One failing must not stop the others.
+      - parallel:
+          - action: rest_command.ntfy_publish
+            continue_on_error: true
+            data:
+              title: "{{ title | default('Home') }}"
+              message: "{{ message }}"
+              priority: "{{ priority | default('default') }}"
+              tags: "{{ tags | default('house') }}"
+          # chart: phoneApps
 
 automation:
   - id: smarty_night_mode_on
