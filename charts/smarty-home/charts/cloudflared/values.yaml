@@ -13,7 +13,7 @@
 # and run: bash tools/apply-env-secrets.sh
 image:
   repository: cloudflare/cloudflared
-  tag: "2026.12.0"
+  tag: "2026.12.2"
   pullPolicy: IfNotPresent
 
 replicas: 2
